@@ -1,0 +1,30 @@
+---
+name: Create Release
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: create-release
+  cancel-in-progress: false
+jobs:
+  create-release:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_REF: refs/heads/${{ github.event.repository.default_branch }}
+        run: |
+          if [ "${GITHUB_REF}" != "${DEFAULT_REF}" ]; then
+            echo "::error::release must run on ${DEFAULT_REF}, got ${GITHUB_REF}"
+            exit 1
+          fi
+          month=$(TZ=Asia/Tokyo date +%Y%m)
+          last=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/tags" --jq '.[].name' \
+            | { grep -E "^v1\.${month}\.[1-9][0-9]*$" || true; } \
+            | cut -d. -f3 | sort -n | tail -n 1)
+          tag="v1.${month}.$((${last:-0} + 1))"
+          gh release create "${tag}" --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" --generate-notes
