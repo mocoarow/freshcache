@@ -1,0 +1,134 @@
+---
+name: Auto Update Branch
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: auto-update-branch
+  cancel-in-progress: false
+
+env:
+  BASE: main
+
+jobs:
+  update-oldest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: read
+      statuses: read
+    steps:
+      - name: Select the oldest auto-merge PR behind main
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CHECKS_GRACE_SEC: "600"
+        run: |
+          set -euo pipefail
+          shopt -s inherit_errexit
+          required=$(gh api "repos/${REPO}/rules/branches/${BASE}?per_page=100" \
+            --jq '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context] | unique')
+          if [ "${required}" = "[]" ]; then
+            echo "::error::no required status checks on ${BASE}"
+            exit 1
+          fi
+
+          # Prints failure, pending, success, or missing when no required check has reported.
+          checks_state() {
+            local runs statuses
+            runs=$(gh api --paginate "repos/${REPO}/commits/$1/check-runs?filter=latest&per_page=100" \
+              --jq '.check_runs[] | {name, state: (if .status != "completed" then "pending"
+                elif (.conclusion | IN("success", "neutral", "skipped")) then "success" else "failure" end)}')
+            statuses=$(gh api "repos/${REPO}/commits/$1/status?per_page=100" \
+              --jq '.statuses[] | {name: .context, state: (if .state == "error" then "failure" else .state end)}')
+            printf '%s\n%s\n' "${runs}" "${statuses}" | jq -rs --argjson required "${required}" '
+              def worst: if any(.[]; . == "failure") then "failure" elif any(.[]; . == "pending") then "pending" else "success" end;
+              . as $reported
+              | [$required[] as $name | [$reported[] | select(.name == $name) | .state] | if . == [] then "missing" else worst end]
+              | if all(.[]; . == "missing") then "missing" else map(if . == "missing" then "pending" end) | worst end'
+          }
+
+          prs="${RUNNER_TEMP}/prs"
+          gh api --paginate "repos/${REPO}/pulls?state=open&base=${BASE}&sort=created&direction=asc&per_page=100" \
+            --jq '.[] | select(.auto_merge != null)
+              | select(.head.repo.full_name == .base.repo.full_name or .maintainer_can_modify)
+              | "\(.number) \(.head.sha)"' > "${prs}"
+          candidates=()
+          while read -r number sha; do
+            behind=$(gh api "repos/${REPO}/compare/${BASE}...${sha}?per_page=1" --jq '.behind_by')
+            state=$(checks_state "${sha}")
+            echo "#${number}: behind_by=${behind} required_checks=${state}"
+            if [ "${state}" = "missing" ]; then
+              committed=$(gh api "repos/${REPO}/commits/${sha}" --jq '.commit.committer.date')
+              if [ $(( $(date +%s) - $(date -d "${committed}" +%s) )) -lt "${CHECKS_GRACE_SEC}" ]; then
+                state=pending
+              fi
+            fi
+            if [ "${behind}" -eq 0 ]; then
+              if [ "${state}" = "pending" ]; then
+                echo "::notice::#${number} is up to date and its required checks are running; waiting"
+                exit 0
+              fi
+            elif [ "${state}" = "failure" ]; then
+              echo "::notice::#${number} skipped: required checks failed"
+            elif [ "$(gh api "repos/${REPO}/pulls/${number}" --jq '.mergeable')" = "false" ]; then
+              echo "::notice::#${number} skipped: conflicts with ${BASE}"
+            else
+              candidates+=("${number}:${sha}")
+            fi
+          done < "${prs}"
+          echo "candidates=${candidates[*]}" >> "${GITHUB_OUTPUT}"
+
+      # Pushes made with GITHUB_TOKEN do not trigger the PR's CI.
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        if: steps.select.outputs.candidates != ''
+        with:
+          app-id: ${{ secrets.APPS_APP_ID }}
+          private-key: ${{ secrets.APPS_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+
+      - name: Update the oldest candidate that accepts the update
+        if: steps.select.outputs.candidates != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          CANDIDATES: ${{ steps.select.outputs.candidates }}
+        run: |
+          set -euo pipefail
+          shopt -s inherit_errexit
+          read -ra candidates <<< "${CANDIDATES}"
+          for candidate in "${candidates[@]}"; do
+            number=${candidate%%:*}
+            sha=${candidate#*:}
+            if ! GH_TOKEN="${APP_TOKEN}" gh api -X PUT "repos/${REPO}/pulls/${number}/update-branch" \
+              -f expected_head_sha="${sha}" --silent; then
+              echo "::warning::#${number} could not be updated"
+              continue
+            fi
+            echo "::notice::updated #${number}"
+            # update-branch is asynchronous; a run that started before the head moves would update a second PR.
+            for _ in $(seq 24); do
+              head=$(gh api "repos/${REPO}/pulls/${number}" --jq '.head.sha')
+              if [ "${head}" != "${sha}" ]; then
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "::warning::#${number} head did not move after update-branch"
+            exit 0
+          done
+          exit 1
