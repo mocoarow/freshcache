@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mocoarow/freshcache"
-	freshhttp "github.com/mocoarow/freshcache-http"
+	"github.com/mocoarow/freshcache/freshhttp"
 )
 
 const testBodyJSON = `{"id":1}`

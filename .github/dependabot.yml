@@ -8,11 +8,7 @@ updates:
     commit-message:
       prefix: "ci"
   - package-ecosystem: "gomod"
-    directories:
-      - "/freshcache"
-      - "/freshcache-http"
-      - "/freshcache-server"
-      - "/examples"
+    directory: "/"
     schedule:
       interval: "weekly"
     commit-message:

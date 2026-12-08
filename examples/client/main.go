@@ -1,4 +1,4 @@
-// Simple client example demonstrating freshcache-http Transport.
+// Simple client example demonstrating freshhttp Transport.
 //
 // The Transport wraps http.DefaultTransport and caches GET responses
 // in memory, so repeated requests to the same URL are served from cache.
@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/mocoarow/freshcache"
-	freshhttp "github.com/mocoarow/freshcache-http"
+	"github.com/mocoarow/freshcache/freshhttp"
 )
 
 func main() {
