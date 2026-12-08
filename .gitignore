@@ -27,3 +27,6 @@ profile.cov
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# commitlint
+node_modules/

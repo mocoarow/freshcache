@@ -1,0 +1,28 @@
+---
+name: Check GitHub Actions
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/**/*.yml
+      - .github/**/*.yaml
+permissions: {}
+jobs:
+  actions-lint:
+    # Dependabot PRs get a read-only token, so reviewdog cannot post the review.
+    if: github.actor != 'dependabot[bot]'
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: reviewdog/action-actionlint@21b0d2b49e827194ccb5d015624c00b5a84c093b # v1.85.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          reporter: github-pr-review
+          fail_on_error: true
