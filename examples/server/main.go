@@ -1,4 +1,4 @@
-// Simple server example demonstrating freshcache-server middleware.
+// Simple server example demonstrating freshserver middleware.
 //
 // The middleware caches GET responses in memory so repeated requests
 // are served from cache without hitting the handler.
@@ -21,7 +21,7 @@ import (
 	"time"
 
 	"github.com/mocoarow/freshcache"
-	freshserver "github.com/mocoarow/freshcache-server"
+	"github.com/mocoarow/freshcache/freshserver"
 )
 
 func main() {
