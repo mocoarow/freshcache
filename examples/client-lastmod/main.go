@@ -1,6 +1,6 @@
 // Client example for the server-lastmod server.
 //
-// Demonstrates how the client-side cache (freshcache-http Transport) works
+// Demonstrates how the client-side cache (freshhttp Transport) works
 // together with the server-side LastModifiedFunc. The Transport sends
 // If-Modified-Since automatically and handles 304 responses.
 //
@@ -29,7 +29,7 @@ import (
 	"time"
 
 	"github.com/mocoarow/freshcache"
-	freshhttp "github.com/mocoarow/freshcache-http"
+	"github.com/mocoarow/freshcache/freshhttp"
 )
 
 func main() {

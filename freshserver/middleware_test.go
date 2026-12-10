@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mocoarow/freshcache"
-	freshserver "github.com/mocoarow/freshcache-server"
+	"github.com/mocoarow/freshcache/freshserver"
 )
 
 const (

@@ -5,28 +5,21 @@
 
 HTTP caching library for Go. Provides caching via `Last-Modified` / `If-Modified-Since` headers for both HTTP clients and servers.
 
-## Modules
+## Packages
 
-| Module | Package | Description |
-|---|---|---|
-| [`freshcache`](./freshcache) | `freshcache` | Core interfaces and in-memory cache |
-| [`freshcache-http`](./freshcache-http) | `freshhttp` | Client-side caching `http.RoundTripper` |
-| [`freshcache-server`](./freshcache-server) | `freshserver` | Server-side caching `http.Handler` middleware |
+| Package | Description |
+|---|---|
+| [`freshcache`](.) | Core interfaces and in-memory cache |
+| [`freshcache/freshhttp`](./freshhttp) | Client-side caching `http.RoundTripper` |
+| [`freshcache/freshserver`](./freshserver) | Server-side caching `http.Handler` middleware |
 
 ## Installation
 
 ```bash
-# Core only
 go get github.com/mocoarow/freshcache
-
-# Client-side caching
-go get github.com/mocoarow/freshcache-http
-
-# Server-side caching
-go get github.com/mocoarow/freshcache-server
 ```
 
-## Client-side Usage (freshcache-http)
+## Client-side Usage (freshhttp)
 
 Wraps an `http.RoundTripper` to cache GET responses.
 
@@ -36,7 +29,7 @@ import (
     "time"
 
     "github.com/mocoarow/freshcache"
-    freshhttp "github.com/mocoarow/freshcache-http"
+    "github.com/mocoarow/freshcache/freshhttp"
 )
 
 cache := freshcache.NewMemoryCache()
@@ -67,7 +60,7 @@ resp, err := client.Get("https://api.example.com/users/1")
 | `WithTTL(d)` | `0` (cache indefinitely) | Cache time-to-live |
 | `WithCacheErrors(v)` | `false` | Whether to cache error responses |
 
-## Server-side Usage (freshcache-server)
+## Server-side Usage (freshserver)
 
 Wraps an `http.Handler` to cache GET responses.
 
@@ -77,7 +70,7 @@ import (
     "time"
 
     "github.com/mocoarow/freshcache"
-    freshserver "github.com/mocoarow/freshcache-server"
+    "github.com/mocoarow/freshcache/freshserver"
 )
 
 cache := freshcache.NewMemoryCache()
@@ -153,10 +146,9 @@ go run ./examples/client-lastmod
 Requires [Task](https://taskfile.dev/).
 
 ```bash
-task test                          # Run tests for all modules
-task test:one MODULE=freshcache    # Run tests for a specific module
-task lint                          # Run golangci-lint for all modules
-task vet                           # Run go vet for all modules
-task fmt                           # Run goimports for all modules
-task check                         # Run all checks (vet, lint, test)
+task test    # Run tests
+task lint    # Run golangci-lint
+task vet     # Run go vet
+task fmt     # Run goimports
+task check   # Run all checks (vet, lint, vuln, test)
 ```
