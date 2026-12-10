@@ -2,28 +2,21 @@
 
 Go の HTTP キャッシュライブラリ。`Last-Modified` / `If-Modified-Since` ヘッダによるキャッシュを HTTP クライアントとサーバーの両方に提供する。
 
-## モジュール
+## パッケージ
 
-| モジュール | パッケージ | 説明 |
-|---|---|---|
-| [`freshcache`](./freshcache) | `freshcache` | コアインターフェースとインメモリキャッシュ |
-| [`freshcache-http`](./freshcache-http) | `freshhttp` | クライアント側キャッシュ `http.RoundTripper` |
-| [`freshcache-server`](./freshcache-server) | `freshserver` | サーバー側キャッシュ `http.Handler` ミドルウェア |
+| パッケージ | 説明 |
+|---|---|
+| [`freshcache`](.) | コアインターフェースとインメモリキャッシュ |
+| [`freshcache/freshhttp`](./freshhttp) | クライアント側キャッシュ `http.RoundTripper` |
+| [`freshcache/freshserver`](./freshserver) | サーバー側キャッシュ `http.Handler` ミドルウェア |
 
 ## インストール
 
 ```bash
-# コアのみ
 go get github.com/mocoarow/freshcache
-
-# クライアント側キャッシュ
-go get github.com/mocoarow/freshcache-http
-
-# サーバー側キャッシュ
-go get github.com/mocoarow/freshcache-server
 ```
 
-## クライアント側の使い方 (freshcache-http)
+## クライアント側の使い方 (freshhttp)
 
 `http.RoundTripper` をラップして GET レスポンスをキャッシュする。
 
@@ -33,7 +26,7 @@ import (
     "time"
 
     "github.com/mocoarow/freshcache"
-    freshhttp "github.com/mocoarow/freshcache-http"
+    "github.com/mocoarow/freshcache/freshhttp"
 )
 
 cache := freshcache.NewMemoryCache()
@@ -64,7 +57,7 @@ resp, err := client.Get("https://api.example.com/users/1")
 | `WithTTL(d)` | `0` (無期限キャッシュ) | キャッシュの有効期間 |
 | `WithCacheErrors(v)` | `false` | エラーレスポンスをキャッシュするか |
 
-## サーバー側の使い方 (freshcache-server)
+## サーバー側の使い方 (freshserver)
 
 `http.Handler` をラップして GET レスポンスをキャッシュする。
 
@@ -74,7 +67,7 @@ import (
     "time"
 
     "github.com/mocoarow/freshcache"
-    freshserver "github.com/mocoarow/freshcache-server"
+    "github.com/mocoarow/freshcache/freshserver"
 )
 
 cache := freshcache.NewMemoryCache()
@@ -150,10 +143,9 @@ go run ./examples/client-lastmod
 [Task](https://taskfile.dev/) が必要。
 
 ```bash
-task test                          # 全モジュールのテスト
-task test:one MODULE=freshcache    # 特定モジュールのテスト
-task lint                          # 全モジュールの golangci-lint
-task vet                           # 全モジュールの go vet
-task fmt                           # 全モジュールの goimports
-task check                         # 全チェック実行 (vet, lint, test)
+task test    # テスト
+task lint    # golangci-lint
+task vet     # go vet
+task fmt     # goimports
+task check   # 全チェック実行 (vet, lint, vuln, test)
 ```
