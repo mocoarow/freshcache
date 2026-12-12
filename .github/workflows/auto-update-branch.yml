@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - main
+  # A PR whose auto-merge is enabled after the last push to main would otherwise wait for the schedule, which can lag for hours.
+  pull_request:
+    types: [auto_merge_enabled]
+    branches:
+      - main
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
@@ -19,6 +24,8 @@ env:
 
 jobs:
   update-oldest:
+    # Runs for pull requests from forks get no secrets, so the app token step would fail.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
