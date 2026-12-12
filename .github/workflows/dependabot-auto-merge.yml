@@ -1,8 +1,10 @@
 ---
 name: Dependabot Auto Merge
-# Dependabot's pull_request runs cannot read Actions secrets. Never check out the PR's code in this workflow.
+# Runs triggered by Dependabot read Dependabot secrets, not Actions secrets: register APPS_APP_ID and APPS_PRIVATE_KEY there.
+# pull_request, not pull_request_target, so pull requests from forks never receive the app's secrets.
+# Never check out or run the PR's code: this job holds the app's private key.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened]
     branches:
       - main
