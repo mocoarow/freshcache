@@ -11,6 +11,9 @@ permissions:
 
 jobs:
   test:
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,6 +33,14 @@ jobs:
             echo "Coverage ${COVERAGE}% is below 80%"
             exit 1
           fi
+
+      - name: Upload coverage
+        # Dependabot runs may not get the OIDC token, which would fail this required job.
+        if: github.actor != 'dependabot[bot]'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          files: coverage.out
 
   build-examples:
     runs-on: ubuntu-latest
