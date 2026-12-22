@@ -1,6 +1,7 @@
 # freshcache
 
 [![Test](https://img.shields.io/github/actions/workflow/status/mocoarow/freshcache/ci.yml?branch=main&event=push&logo=github&label=test)](https://github.com/mocoarow/freshcache/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/mocoarow/freshcache.svg)](https://pkg.go.dev/github.com/mocoarow/freshcache)
 [![Release](https://img.shields.io/github/v/release/mocoarow/freshcache?logo=github)](https://github.com/mocoarow/freshcache/releases/latest)
 
 HTTP caching library for Go. Provides caching via `Last-Modified` / `If-Modified-Since` headers for both HTTP clients and servers.
